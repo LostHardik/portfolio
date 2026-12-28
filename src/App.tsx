@@ -1,27 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { PORTFOLIO, type ProjectItem } from '@/data/portfolio';
-import { Navbar } from '@/components/layout/Navbar';
-import { Hero } from '@/features/hero/components/Hero';
-import { Playground } from '@/features/playground/components/Playground';
-import { Toolkit } from '@/features/toolkit/components/Toolkit';
-import { Projects } from '@/features/projects/components/Projects';
-import { Journey } from '@/features/journey/components/Journey';
-import { Contact } from '@/features/contact/components/Contact';
-import { Footer } from '@/components/layout/Footer';
-import { ProjectModal } from '@/features/projects/components/ProjectModal';
-import { AgentPanel } from '@/features/agent/components/AgentPanel';
+import { useCallback, useEffect, useState } from "react";
+import { PORTFOLIO, type ProjectItem } from "@/data/portfolio";
+import { Navbar } from "@/components/layout/Navbar";
+import { Hero } from "@/features/hero/components/Hero";
+import { Playground } from "@/features/playground/components/Playground";
+import { Toolkit } from "@/features/toolkit/components/Toolkit";
+import { Projects } from "@/features/projects/components/Projects";
+import { Journey } from "@/features/journey/components/Journey";
+import { Contact } from "@/features/contact/components/Contact";
+import { Footer } from "@/components/layout/Footer";
+import { ProjectModal } from "@/features/projects/components/ProjectModal";
+import { AgentPanel } from "@/features/agent/components/AgentPanel";
 
-type DemoId = 'satquery' | 'property' | 'tarang' | 'evently' | 'aura';
+type DemoId = "satquery" | "property" | "tarang" | "evently" | "aura";
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
-      return (localStorage.getItem('hardik-ink') as 'light' | 'dark') || 'light';
+      return (localStorage.getItem("hardik-ink") as "light" | "dark") || "dark";
     } catch {
-      return 'light';
+      return "dark";
     }
   });
-  const [activeDemo, setActiveDemo] = useState<DemoId>('satquery');
+  const [activeDemo, setActiveDemo] = useState<DemoId>("satquery");
   const [modalProject, setModalProject] = useState<ProjectItem | null>(null);
   const [agentOpen, setAgentOpen] = useState(false);
   const [journeyFocusId, setJourneyFocusId] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem('hardik-ink', theme);
+      localStorage.setItem("hardik-ink", theme);
     } catch {
       // ignore
     }
@@ -37,13 +37,13 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setAgentOpen((o) => !o);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const openProjectById = useCallback((id: string) => {
@@ -52,10 +52,12 @@ export default function App() {
   }, []);
 
   const tryDemo = useCallback((id: string) => {
-    if (['satquery', 'property', 'tarang', 'evently', 'aura'].includes(id)) {
+    if (["satquery", "property", "tarang", "evently", "aura"].includes(id)) {
       setActiveDemo(id as DemoId);
       requestAnimationFrame(() => {
-        document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' });
+        document
+          .getElementById("playground")
+          ?.scrollIntoView({ behavior: "smooth" });
       });
     }
   }, []);
@@ -64,7 +66,7 @@ export default function App() {
     <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
       <Navbar
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
         agentOpen={agentOpen}
         onToggleAgent={() => setAgentOpen((o) => !o)}
       />
@@ -80,10 +82,7 @@ export default function App() {
           onOpenProject={openProjectById}
           onJumpToJourney={(id) => setJourneyFocusId(id)}
         />
-        <Projects
-          onOpenCaseStudy={setModalProject}
-          onTryDemo={tryDemo}
-        />
+        <Projects onOpenCaseStudy={setModalProject} onTryDemo={tryDemo} />
         <Journey
           focusItemId={journeyFocusId}
           onFocusHandled={() => setJourneyFocusId(null)}
