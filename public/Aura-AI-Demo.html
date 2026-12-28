@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura AI | Interactive preview</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 "Segoe UI",Arial,sans-serif;color:#2a2443;--violet:#6747b8;--wash:#f1ebff;--accent:#6543bc}
+body{margin:0;display:grid;place-items:center;min-height:100svh;background:radial-gradient(ellipse at 16% 0,#ffefdb,transparent 64%),radial-gradient(ellipse at bottom right,#dfd6ff,transparent 79%),#f5f0ff}
+[hidden]{display:none!important}
+main{width:min(92%,590px);margin:clamp(10px,3vw,20px) auto;border:1px solid white;background:#fffaf6ed;box-shadow:0 18px 55px #56258b1a;border-radius:30px;padding:24px;overflow:hidden}
+header,nav,.options,.days,.brand,.choices{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between;margin-bottom:16px}
+.brand{font-weight:750;letter-spacing:-.04em;font-size:1.34rem}
+.spark{background:linear-gradient(140deg,#ac8aff,#694ac5);border-radius:12px;display:grid;place-items:center;width:32px;height:32px;color:white}
+button{font:inherit;color:inherit;padding:9px;border-radius:13px;border:0;background:transparent;cursor:pointer;font-size:.9rem;font-weight:600}
+button:hover{background:#eae0ff}
+button:focus-visible{outline:3px solid #9361db;outline-offset:2px}
+nav{border-radius:15px;padding:4px;background:#ebe6f4;gap:3px}
+nav button{flex:1;white-space:nowrap;padding:9px 4px;color:#655d79}
+nav button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 2px 6px #30294a18}
+section{text-align:center;min-height:313px;display:flex;flex-direction:column;justify-content:center}
+h1,h2,p{margin:0}
+h1,h2{font-size:1.48rem;letter-spacing:-.045em;line-height:1.16}
+p{font-size:.95rem;color:#635c76}
+#home img{height:144px;object-fit:contain;max-width:100%;margin:0 auto 3px}
+.options{justify-content:center;margin:20px 0 6px}
+.options button,.choices button{background:white;box-shadow:0 3px 0 #e9e0f0;border:1px solid #ebe3f3;color:#453864}
+.options button{flex:1;padding:9px 3px;max-width:116px}
+.options button:hover,.choices button:hover,.options button[aria-pressed=true],.days button[aria-pressed=true]{border-color:#9570dd;background:var(--wash)}
+.options svg{display:block;margin:0 auto 4px;width:30px;height:30px}
+small,footer{font-size:.81rem;color:#6e6282}
+footer{padding-top:14px;border-top:1px solid #e6dfec;text-align:center}
+#talk{align-items:flex-start;text-align:left;gap:14px;padding:18px 0}
+.prompt{display:flex;align-items:flex-start;gap:8px;width:100%}
+.prompt img{width:68px;height:55px;object-fit:cover}
+.bubble,.reply{padding:13px 16px;border-radius:17px;background:var(--wash);color:#39304f;font-size:.98rem}
+.bubble{border-top-left-radius:4px}
+.reply{align-self:flex-end;color:white;background:var(--violet);border-bottom-right-radius:4px}
+.choices{flex-wrap:wrap;gap:10px}
+.choices button{padding:9px 13px}
+.days{align-items:stretch;gap:4px;justify-content:space-between;margin:18px 0}
+.days button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;border:1px solid transparent;padding:9px 0;font-size:.82rem}
+.days i{width:58%;border-radius:7px;background:linear-gradient(#bca7fa,#9071df)}
+.days button:last-child i{background:linear-gradient(#ffbd9e,#e87570)}
+.days .empty i{background:transparent;border:1px dashed #b3a9ca}
+#week h2{margin-bottom:7px}#dayText{min-height:2.8em}
+#reset{color:var(--accent)}
+@media(max-width:440px){main{width:95%;padding:14px;border-radius:22px}nav button,.options button{font-size:.82rem}h1,h2{font-size:1.32rem}.options{gap:6px}.prompt img{width:44px;height:42px}.choices{gap:7px}.choices button{padding:8px 10px}.bubble,.reply{font-size:.92rem;padding:10px 12px}.days button{font-size:.74rem}#home img{height:126px}footer{font-size:.76rem}}
+@media(max-width:350px){main{padding:12px}section{min-height:294px}.options button{padding-inline:0;font-size:.76rem}.prompt img{width:37px}.options{gap:4px}.choices button{font-size:.81rem}}
+@media(min-width:441px) and (max-height:580px){main{margin:14px auto;padding:20px}section{min-height:302px}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="spark" aria-hidden="true">&#10022;</span>Aura AI</div><button id="reset">Start over</button></header>
+<nav aria-label="Aura demo screens"><button data-page="home">Check-in</button><button data-page="talk">Chat</button><button data-page="week">My week</button></nav>
+<section id="home">
+<img src="aura.webp" alt="Aura, a smiling white and purple robot">
+<h1>How are you feeling?</h1>
+<div class="options" aria-label="Choose a sample mood"></div>
+</section>
+<section id="talk" hidden>
+<p class="reply" hidden></p>
+<div class="prompt"><img src="aura.webp" alt="Aura"><p class="bubble" aria-live="polite"></p></div>
+<div class="choices"></div>
+</section>
+<section id="week" hidden>
+<h2>Your week at a glance</h2><p>Sample check-ins &middot; Select a day to explore</p>
+<div class="days"></div>
+<p id="dayText" aria-live="polite"></p>
+</section>
+<footer>Interactive preview &middot; Scripted replies &middot; Nothing is saved</footer>
+</main>
+<script>
+const $=q=>document.querySelector(q), all=q=>Array.from(document.querySelectorAll(q));
+const moods=['Low','Tired','Okay','Calm','Happy'];
+const colors=['#cebafb','#b9d6fb','#ffda93','#9be2d8','#ffb598'];
+const starts=[
+ 'Thanks for sharing that. What would feel manageable right now?',
+ 'Sounds like a long day. What would you like to make space for?',
+ 'An ordinary day counts too. Where would you like to start?',
+ 'What would you like to do with this quiet moment?',
+ 'Nice! What made you smile today?'
+];
+const choices=[
+ ['A small win','A quiet moment'],['A short break','A lighter plan'],['Plan tomorrow','Take a break'],['Write a note','Take a walk'],['Finished a project','Time with friends']
+];
+const feedback=[
+ ['Try picking one task you can finish in five minutes. What would make it easier to begin?', 'Let the next minute be quiet. What is one sound you can hear?'],
+ ['What could you put down for ten minutes?', 'Which task could wait until tomorrow?'],
+ ['How about picking one priority and leaving a little space around it?', 'What do you enjoy doing away from your screen?'],
+ ['Write down one thing you noticed today that you want to remember.', 'What would you like to notice on your walk?'],
+ ['That took effort. What part of the project are you most proud of?', 'What moment would you like to remember from today?']
+];
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let mood=null,turn=0,answer=0;
+function page(name){
+ all('section').forEach(el=>el.hidden=el.id!==name);
+ all('[data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===name));
+ if(name==='talk')chat();
+ if(name==='week')chart();
+}
+function pick(i){
+ mood=i;turn=0;all('.options button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+ page('talk');$('.choices button').focus({preventScroll:true});
+}
+moods.forEach((name,i)=>{
+ const b=document.createElement('button');
+ const mouth=['M11 23Q16 17 21 23','M12 22Q16 19 20 22','M12 21h8','M11 20Q16 24 21 20','M10 19Q16 28 22 19'][i];
+ b.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="'+colors[i]+'"/><g stroke="#3e3054" stroke-width="2.1" stroke-linecap="round" fill="none"><path d="M11 12v2m10-2v2"/><path d="'+mouth+'"/></g></svg>'+name;
+ b.onclick=()=>pick(i);b.setAttribute('aria-pressed','false');$('.options').append(b);
+});
+function chat(){
+ $('.choices').replaceChildren();
+ function option(label,fn){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();if(!$('#talk').hidden)$('.choices button').focus({preventScroll:true});else $('nav [aria-pressed=true]').focus({preventScroll:true})};$('.choices').append(b);
+ }
+ $('.reply').hidden=mood===null;
+ if(mood===null){$('.bubble').textContent='Hi, I’m Aura. Pick a mood to try a short conversation.';option('Choose a mood',()=>page('home'));return}
+ $('.reply').textContent=turn?choices[mood][answer]:'I feel '+moods[mood].toLowerCase()+'.';
+ $('.bubble').textContent=turn?feedback[mood][answer]:starts[mood];
+ if(!turn)choices[mood].forEach((label,i)=>option(label,()=>{answer=i;turn=1;chat()}));
+ else{option('See my week',()=>page('week'));option('Try another reply',()=>{turn=0;chat()})}
+}
+function chart(){
+ const values=[2,1,3,2,4,3,mood];$('.days').replaceChildren();
+ values.forEach((v,i)=>{
+  const b=document.createElement('button');b.setAttribute('aria-label',days[i]+', '+(v===null?'No check-in':moods[v]));
+  b.innerHTML='<i style="height:'+(v===null?52:24+v*18)+'px"></i>'+days[i];
+  if(v===null)b.className='empty';
+  b.onclick=()=>{all('.days button').forEach(x=>x.setAttribute('aria-pressed',b===x));$('#dayText').textContent=v===null?'Choose a mood in Check-in to add Sunday.':days[i]+' · '+moods[v]+(i===6?' · Your check-in':' · Sample day')};
+  $('.days').append(b);
+ });
+ $('.days button:last-child').click();
+}
+all('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
+$('#reset').onclick=()=>{mood=null;turn=answer=0;all('.options button').forEach(b=>b.setAttribute('aria-pressed',false));$('.reply').textContent='';chat();chart();page('home')};
+page('home');
+</script></body></html>

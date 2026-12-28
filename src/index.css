@@ -1,0 +1,371 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fcfaf6;
+  --card: #ffffff;
+  --ink: #171d30;
+  --soft: #555b69;
+  --line: #e1ded7;
+  --orange: #fa6626;
+  --rust: #ad410b;
+  --sand: #f2eee6;
+  --shadow: rgba(35, 23, 9, 0.07);
+  scroll-padding-top: 84px;
+  scroll-behavior: smooth;
+}
+
+:root[data-theme="dark"] {
+  --paper: #121725;
+  --card: #1b2234;
+  --ink: #fff9ee;
+  --soft: #c2c7d2;
+  --line: #353b4b;
+  --orange: #ff8b48;
+  --rust: #ffac72;
+  --sand: #232c40;
+  --shadow: rgba(0, 0, 0, 0.28);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 1rem/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #ffd4b4;
+  color: #161c30;
+}
+
+/* In the base layer so Tailwind text colour classes can override it */
+@layer base {
+  a,
+  button {
+    color: inherit;
+  }
+}
+
+a,
+button {
+  text-decoration: none;
+  transition: color 0.18s, background 0.18s, border-color 0.18s, transform 0.18s, box-shadow 0.18s;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.wrap {
+  margin: 0 auto;
+  width: min(88%, 1160px);
+}
+
+h1,
+h2,
+h3,
+.logo-mark {
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.eyebrow {
+  font: 600 0.78rem/1.4 Consolas, ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--rust);
+}
+
+.accent-serif {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+
+/* Buttons */
+.btn-ui {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1.3px solid var(--ink);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.btn-ui:hover:not(:disabled) {
+  border-color: var(--rust);
+  color: var(--rust);
+  transform: translateY(-2px);
+}
+
+.btn-ui.solid {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.btn-ui.solid:hover:not(:disabled) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #101526;
+}
+
+.btn-ui:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Navbar active underline */
+.nav-link {
+  position: relative;
+  font-weight: 550;
+}
+
+.nav-link[aria-current="location"]::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--orange);
+  border-radius: 5px;
+  transform: rotate(-3deg);
+}
+
+/* Hero underline */
+.role-em {
+  position: relative;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.role-em svg {
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 100%;
+  height: 10px;
+  color: var(--orange);
+  fill: var(--orange);
+}
+
+/* Project sprite covers */
+.cover-sprite {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.cover-sprite::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(202%, 306cqh);
+  aspect-ratio: 1;
+  background: url("/projects.webp") center / 100% 100% no-repeat;
+  transform: translate(-25%, -16.67%);
+  transition: transform 0.55s ease;
+}
+
+.cover-sprite.photo1::before,
+.cover-sprite.photo3::before {
+  transform: translate(-75%, -16.67%);
+}
+
+.cover-sprite.photo2::before {
+  transform: translate(-25%, -50%);
+}
+
+.cover-sprite.photo3::before {
+  transform: translate(-75%, -50%);
+}
+
+.cover-sprite.photo4 {
+  background: radial-gradient(ellipse at 32% 32%, #fff8e8, transparent 64%),
+    linear-gradient(135deg, #f6e8ff, #c6bbf3);
+}
+
+.cover-sprite.photo4::before {
+  background: url("/aura.webp") center / contain no-repeat;
+  width: 100%;
+  height: 96%;
+  top: 2%;
+  left: 0;
+  transform: none;
+}
+
+.folio-card:hover .cover-sprite:not(.photo4)::before {
+  transform: translate(-25%, -16.67%) scale(1.045);
+}
+
+.folio-card:hover .cover-sprite.photo1::before {
+  transform: translate(-75%, -16.67%) scale(1.045);
+}
+
+.folio-card:hover .cover-sprite.photo2::before {
+  transform: translate(-25%, -50%) scale(1.045);
+}
+
+.folio-card:hover .cover-sprite.photo3::before {
+  transform: translate(-75%, -50%) scale(1.045);
+}
+
+/* Pulse dots */
+@keyframes softPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(33, 158, 102, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(33, 158, 102, 0.06);
+  }
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #219e66;
+  animation: softPulse 2.4s ease-in-out infinite;
+  flex: none;
+}
+
+/* Terminal scrollbars */
+.term-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #353e56 transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* AI Agent Markdown table */
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.md-table th,
+.md-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.md-table th {
+  background: var(--sand);
+  font: 650 0.68rem/1.2 Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--soft);
+}
+.md-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Blinking stream cursor */
+@keyframes cursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.stream-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: middle;
+  background: var(--orange);
+  border-radius: 1px;
+  animation: cursorBlink 0.9s step-end infinite;
+}
+
+/* Coastal map pattern */
+.coast-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  --pin: #be4618;
+}
+.coast-pin::before {
+  content: "!";
+  color: white;
+  font-size: 0.95rem;
+  line-height: 22px;
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(21, 36, 58, 0.35);
+  background: var(--pin);
+  border: 3px solid white;
+  display: grid;
+  place-items: center;
+}
+.coast-pin.verified {
+  --pin: #07725c;
+}
+.coast-pin.verified::before {
+  content: "✓";
+}
+.coast-pin[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--pin);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.45);
+}
+.coast-pin:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+}
