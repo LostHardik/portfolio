@@ -1,20 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowUpRight,
-  Award,
-  BookOpen,
-  Briefcase,
-  Code2,
-  GraduationCap,
-  Plus,
-  Trophy,
-} from 'lucide-react';
-import {
-  PORTFOLIO,
-  TOTAL_CERTIFICATES,
-  TOTAL_COURSES,
-  TOTAL_HACKATHONS,
-} from '@/data/portfolio';
+import { ArrowUpRight, Award, BookOpen, Code2, Plus, Trophy } from 'lucide-react';
+import { PORTFOLIO, TOTAL_CERTIFICATES, TOTAL_COURSES, TOTAL_HACKATHONS } from '@/data/portfolio';
 
 type AwardFilter = 'all' | 'hackathon' | 'course';
 
@@ -23,24 +9,67 @@ interface JourneyProps {
   onFocusHandled: () => void;
 }
 
+export function Experience() {
+  return (
+    <section id="journey" className="wrap border-t border-[var(--line)] py-16">
+      <div className="eyebrow">Background</div>
+      <h2 className="mt-2 mb-3 text-[clamp(2rem,3.1vw,2.8rem)]">
+        Experience &amp; education<span className="text-[var(--orange)]">.</span>
+      </h2>
+
+      <div className="mt-9 border-l border-[var(--line)]">
+        {PORTFOLIO.experience.map((item) => (
+          <article
+            key={item.id}
+            id={'journey-' + item.id}
+            className="relative grid gap-5 pb-10 pl-7 last:pb-0 md:grid-cols-[25%_1fr]"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute top-2 -left-1.5 size-3 rounded-full bg-[var(--orange)]"
+            />
+            <div>
+              <strong className="text-[var(--rust)]">{item.date}</strong>
+              <img
+                alt=""
+                src={item.id === 'infra' ? '/infosys.svg' : '/mgm.png'}
+                className="mt-3 h-16 w-28 rounded-lg bg-white object-contain p-2"
+                loading="lazy"
+              />
+            </div>
+            <div>
+              <h3 className="text-2xl">{item.label}</h3>
+              <p className="mt-1 font-semibold">{item.org}</p>
+              <p className="mt-3 max-w-[62ch] text-[var(--soft)]">{item.description}</p>
+              {item.id === 'infra' && (
+                <p className="mt-3 font-mono text-sm text-[var(--rust)]">InfraScan · Computer vision</p>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Journey({ focusItemId, onFocusHandled }: JourneyProps) {
+  const [certificate, setCertificate] = useState('');
   const [filter, setFilter] = useState<AwardFilter>('all');
   const [openIds, setOpenIds] = useState<Set<string>>(new Set(['sih']));
 
   useEffect(() => {
     if (!focusItemId) return;
-    const isAch = PORTFOLIO.achievements.some((a) => a.id === focusItemId);
-    if (isAch) {
-      setFilter('all');
-      setOpenIds((prev) => new Set(prev).add(focusItemId));
-    }
-    requestAnimationFrame(() => {
-      document.getElementById(`journey-${focusItemId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
+    const frame = requestAnimationFrame(() => {
+      if (PORTFOLIO.achievements.some((a) => a.id === focusItemId)) {
+        setFilter('all');
+        setOpenIds((prev) => new Set(prev).add(focusItemId));
+      }
+      requestAnimationFrame(() => {
+        document.getElementById(`journey-${focusItemId}`)?.scrollIntoView({ block: 'center' });
       });
+      onFocusHandled();
     });
-    onFocusHandled();
+    return () => cancelAnimationFrame(frame);
   }, [focusItemId, onFocusHandled]);
 
   const toggleItem = (id: string) => {
@@ -52,91 +81,44 @@ export function Journey({ focusItemId, onFocusHandled }: JourneyProps) {
     });
   };
 
-  const visibleAwards = PORTFOLIO.achievements.filter(
-    (a) => filter === 'all' || a.kind === filter
-  );
+  const visibleAwards = PORTFOLIO.achievements.filter((a) => filter === 'all' || a.kind === filter);
 
   return (
-    <section id="journey" className="wrap border-t border-[var(--line)] py-16">
-      <div className="eyebrow">Background</div>
-      <h2 className="mt-2 mb-3 text-[clamp(2rem,3.1vw,2.8rem)]">
-        My journey<span className="text-[var(--orange)]">.</span>
-      </h2>
-      <p className="max-w-[60ch] leading-[1.65] text-[var(--soft)]">
-        Hands-on internship work, my computer science degree, and the hackathons and courses along the way.
-      </p>
-
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        {PORTFOLIO.experience.map((item) => {
-          const isExp = item.kind === 'Experience';
-          const Icon = isExp ? Briefcase : GraduationCap;
-          return (
-            <article
-              key={item.id}
-              id={`journey-${item.id}`}
-              className={`relative flex flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-6 shadow-[0_5px_18px_rgba(47,27,9,0.03)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_var(--shadow)] sm:p-7 ${
-                isExp ? 'hover:border-[var(--orange)]' : 'hover:border-[#7c5ce6]'
-              }`}
+    <section id="achievements" className="wrap border-t border-[var(--line)] py-16">
+      {certificate && (
+        <dialog
+          aria-label="Certificate preview"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onClose={() => setCertificate('')}
+          className="m-auto w-[92vw] max-w-5xl rounded-xl bg-[var(--card)] p-4 text-[var(--ink)] backdrop:bg-black/70"
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <a
+              href={'/' + certificate + '.pdf'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
             >
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-0 top-0 h-[3px] ${
-                  isExp ? 'bg-[var(--orange)]' : 'bg-[#7c5ce6]'
-                }`}
-              />
-
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <span
-                  className={`inline-flex items-center gap-2.5 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.08em] ${
-                    isExp
-                      ? 'text-[#c4490d] dark:text-[#ff9a55]'
-                      : 'text-[#5c3ec2] dark:text-[#c3a7ff]'
-                  }`}
-                >
-                  <span
-                    className={`grid h-9 w-9 place-items-center rounded-[10px] ${
-                      isExp
-                        ? 'bg-[#fff0e3] dark:bg-[#3c2b27]'
-                        : 'bg-[#efeaff] dark:bg-[#2a2542]'
-                    }`}
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </span>
-                  {item.kind}
-                </span>
-
-                <span className="rounded-full bg-[var(--sand)] px-3 py-1 font-mono text-[0.76rem] font-semibold uppercase text-[var(--soft)]">
-                  {item.date}
-                </span>
-              </div>
-
-              <h3 className="text-[clamp(1.35rem,2vw,1.65rem)] leading-[1.2]">{item.label}</h3>
-              <div className="mt-2 font-semibold text-[var(--ink)]/90">{item.org}</div>
-              <p className="mt-3.5 mb-5 leading-[1.68] text-[var(--soft)]">{item.description}</p>
-
-              <ul className="mt-auto flex flex-wrap gap-2 border-t border-[var(--line)] pt-4">
-                {item.chips.map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-lg bg-[var(--sand)] px-2.5 py-1 text-[0.82rem] font-semibold text-[var(--ink)]"
-                  >
-                    {chip}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          );
-        })}
-      </div>
-
-      <div className="mt-12 grid items-start gap-9 border-t border-[var(--line)] pt-12 lg:grid-cols-[minmax(260px,34%)_minmax(0,1fr)] lg:gap-12">
+              Open PDF ↗
+            </a>
+            <button className="lab-chip" onClick={() => setCertificate('')}>
+              Close
+            </button>
+          </div>
+          <iframe title="Certificate PDF" className="h-[73vh] w-full" src={'/' + certificate + '.pdf'} />
+        </dialog>
+      )}
+      <div className="grid items-start gap-9 lg:grid-cols-[minmax(260px,34%)_minmax(0,1fr)] lg:gap-12">
         <div className="lg:sticky lg:top-[96px]">
           <div className="eyebrow">Milestones</div>
-          <h3 className="mt-2 mb-3 text-[clamp(1.55rem,2.3vw,1.95rem)]">
-            Hackathons &amp; courses
-          </h3>
+          <h2 className="mt-2 mb-3 text-[clamp(2rem,3.1vw,2.8rem)]">
+            Achievements<span className="text-[var(--orange)]">.</span>
+          </h2>
           <p className="text-[0.95rem] leading-[1.62] text-[var(--soft)]">
-            Competitions I participated in and technical coursework I completed. Open any item for details and certificates.
+            Competitions I participated in and technical coursework I completed. Open any item for
+            details and certificates.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[0.88rem] text-[var(--soft)]">
@@ -200,7 +182,7 @@ export function Journey({ focusItemId, onFocusHandled }: JourneyProps) {
                 key={a.id}
                 id={`journey-${a.id}`}
                 className={`border-b border-[var(--line)] last:border-0 ${
-                  a.highlight ? 'shadow-[inset_3px_0_0_var(--orange)]' : ''
+                  a.highlight ? 'sih-feature shadow-[inset_3px_0_0_var(--orange)]' : ''
                 } ${isOpen ? 'bg-[var(--sand)]/40' : ''}`}
               >
                 <button
@@ -257,6 +239,22 @@ export function Journey({ focusItemId, onFocusHandled }: JourneyProps) {
                     <p className="max-w-[58ch] text-[0.94rem] leading-[1.65] text-[var(--soft)]">
                       {a.description}
                     </p>
+                    {a.id === 'sih' && (
+                      <a
+                        href="#playground/tarang"
+                        className="mt-3 block font-semibold text-[var(--rust)] underline"
+                      >
+                        Explore Tarang →
+                      </a>
+                    )}
+                    {a.certificateUrl && (
+                      <button
+                        className="lab-chip mr-2 mt-3 border border-[var(--line)]"
+                        onClick={() => setCertificate(a.id)}
+                      >
+                        Preview certificate
+                      </button>
+                    )}
                     {a.certificateUrl && (
                       <a
                         href={a.certificateUrl}

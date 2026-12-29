@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ArrowUpRight, Layers, Play, Rocket } from 'lucide-react';
+import { ArrowUpRight, Layers, Play } from 'lucide-react';
 import { Github } from '@/components/ui/BrandIcons';
 import { PORTFOLIO, type ProjectItem } from '@/data/portfolio';
 import { CARDS } from '../cards';
 
-type ProjectFilter = 'all' | 'web' | 'ai';
+type ProjectFilter = 'all' | 'web' | 'ai' | 'sql' | 'team';
 
 const SECONDARY =
   'inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] px-3 text-[0.85rem] font-semibold hover:border-[var(--orange)]';
@@ -17,27 +17,33 @@ interface ProjectsProps {
 export function Projects({ onOpenCaseStudy, onTryDemo }: ProjectsProps) {
   const [filter, setFilter] = useState<ProjectFilter>('all');
 
-  const visible = PORTFOLIO.projects.filter(
-    (p) => filter === 'all' || p.category === filter
+  const visible = PORTFOLIO.projects.filter((p) =>
+    filter === 'sql'
+      ? p.tags.some((t) => /sql/i.test(t))
+      : filter === 'team'
+        ? ['tarang', 'aura'].includes(p.id)
+        : filter === 'all' || p.category === filter,
   );
 
   return (
     <section id="projects" className="wrap border-t border-[var(--line)] py-16">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-[clamp(2rem,3.1vw,2.8rem)]">
-          Selected projects<span className="text-[var(--orange)]">.</span>
+          Featured projects<span className="text-[var(--orange)]">.</span>
         </h2>
 
         <div
           role="group"
           aria-label="Project categories"
-          className="flex gap-1 rounded-xl bg-[var(--sand)] p-1.5"
+          className="flex flex-wrap gap-1 rounded-xl bg-[var(--sand)] p-1.5"
         >
           {(
             [
               ['all', 'All'],
               ['web', 'Full-stack'],
               ['ai', 'AI & ML'],
+              ['sql', 'SQL'],
+              ['team', 'Team projects'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -57,7 +63,7 @@ export function Projects({ onOpenCaseStudy, onTryDemo }: ProjectsProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {visible.map((p) => {
           const { accent, headline, details } = CARDS[p.id];
           const hasLive = Boolean(p.link && p.link !== p.repo);
@@ -66,28 +72,35 @@ export function Projects({ onOpenCaseStudy, onTryDemo }: ProjectsProps) {
           return (
             <article
               key={p.id}
-              className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-[var(--line)] bg-[var(--card)]"
+              className={
+                'project-card flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-[var(--line)] bg-[var(--card)]' +
+                (p.id === 'satquery' && visible.length % 2 ? ' spotlight' : '')
+              }
             >
-              <div
-                aria-hidden="true"
-                className="flex h-32 items-center justify-end border-b border-[var(--line)] px-6 font-serif text-[2.8rem] font-bold"
-                style={{
-                  color: `color-mix(in srgb, ${accent} 45%, transparent)`,
-                  background: `linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 32px 32px, radial-gradient(circle at 0 0, color-mix(in srgb, ${accent} 30%, transparent), transparent 65%)`,
-                }}
+              <button
+                type="button"
+                onClick={() => onOpenCaseStudy(p)}
+                aria-label={(p.id === 'tarang' ? 'Simulated map. ' : p.id === 'aura' ? 'Scripted preview. ' : '') + 'Read the ' + p.label + ' case study'}
+                className="relative overflow-hidden border-b border-[var(--line)] focus-visible:outline-offset-[-4px]"
               >
-                {p.label.slice(0, 2).toUpperCase()}
-              </div>
-
-              <div className="flex flex-1 flex-col p-7">
-                <span
-                  className="mb-6 grid h-12 w-12 place-items-center rounded-xl border"
-                  style={{ ...tint, borderColor: accent }}
-                >
-                  <Rocket className="h-5 w-5" />
-                </span>
+                <img
+                  src={p.id === 'tarang' ? '/tarang-demo.jpg' : '/' + p.id + '-screen.jpg'}
+                  width={1280}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  alt=""
+                />
+                {(p.id === 'aura' || p.id === 'tarang') && (
+                  <span className="absolute right-3 bottom-3 rounded-md bg-[#121725] px-2 py-1 text-xs text-white">
+                    {p.id === 'tarang' ? 'Simulated map' : 'Scripted preview'}
+                  </span>
+                )}
+              </button>
+              <div className="flex flex-1 flex-col p-6">
                 <span className="font-mono text-[0.8rem] font-bold uppercase" style={tint}>
                   {p.date}
+                  {['tarang', 'aura'].includes(p.id) && ' · Team project'}
                 </span>
                 <h3 className="mt-3 text-[1.55rem]">{p.label}</h3>
                 <p className="mt-3 font-semibold">{headline}</p>
@@ -95,7 +108,10 @@ export function Projects({ onOpenCaseStudy, onTryDemo }: ProjectsProps) {
 
                 <ul className="mt-auto mb-5 flex flex-wrap gap-2" aria-label="Key technologies">
                   {p.tags.slice(0, 5).map((t) => (
-                    <li key={t} className="rounded-lg border border-[var(--line)] px-2.5 py-1 font-mono text-[0.76rem]">
+                    <li
+                      key={t}
+                      className="rounded-lg border border-[var(--line)] px-2.5 py-1 font-mono text-[0.76rem]"
+                    >
                       {t}
                     </li>
                   ))}

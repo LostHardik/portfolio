@@ -36,6 +36,12 @@ export function retrieveContext(query, topK = 4) {
     return { doc, score };
   });
 
+  for (const item of scored) {
+    const q = query.toLowerCase();
+    if (item.doc.projectId && q.includes(item.doc.projectId)) item.score += 30;
+    if (item.doc.id === 'exp_edu' && /graduat|cgpa|college|education/.test(q)) item.score += 20;
+    if (item.doc.id === 'exp_infra' && /intern|infrascan/.test(q)) item.score += 20;
+  }
   scored.sort((a, b) => b.score - a.score);
   const top = scored.filter((s) => s.score > 0).slice(0, topK).map((s) => s.doc);
   return top.length ? top : [KNOWLEDGE.documents[0], KNOWLEDGE.documents[1], KNOWLEDGE.documents[2]];

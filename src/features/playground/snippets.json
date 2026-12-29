@@ -1,0 +1,32 @@
+{
+  "satquery": {
+    "path": "backend/app/services/spectral.py",
+    "start": 28,
+    "end": 34,
+    "code": "INDEX_REQUIREMENTS = {\n    \"ndvi\": (\"nir\", \"red\"),\n    \"ndwi\": (\"green\", \"nir\"),\n    \"ndbi\": (\"swir\", \"nir\"),\n}\n\nTARGET_INDEX = {\"vegetation\": \"ndvi\", \"water\": \"ndwi\", \"built-up\": \"ndbi\"}"
+  },
+  "property": {
+    "path": "db/reports/overdue.sql",
+    "start": 1,
+    "end": 12,
+    "code": "-- Reduce receipts to one row per bill before joining: partial payments must not\n-- multiply the billed amount. A bill due today is not overdue.\nWITH paid AS (SELECT charge_id,SUM(amount_paise) paid_paise FROM dbo.PaymentReceipts\n WHERE paid_date<=@asOf GROUP BY charge_id), debt AS (\n SELECT c.id charge_id,p.name property,u.unit_number,t.name tenant,c.due_date,\n c.amount_paise-COALESCE(r.paid_paise,0) balance_paise,DATEDIFF(day,c.due_date,@asOf) days_overdue\n FROM dbo.RentCharges c JOIN dbo.Leases l ON l.id=c.lease_id\n JOIN dbo.Units u ON u.id=l.unit_id JOIN dbo.Properties p ON p.id=u.property_id\n JOIN dbo.Tenants t ON t.id=l.tenant_id LEFT JOIN paid r ON r.charge_id=c.id\n WHERE c.due_date<@asOf AND c.amount_paise>COALESCE(r.paid_paise,0))\nSELECT *,DENSE_RANK() OVER(ORDER BY days_overdue DESC,balance_paise DESC) severity_rank\nFROM debt ORDER BY severity_rank,charge_id;"
+  },
+  "tarang": {
+    "path": "mobile-app/src/screens/CitizenDashboard.tsx",
+    "start": 35,
+    "end": 45,
+    "code": "const unsubscribe = onSnapshot(reportsQuery, (snapshot) => {\n    const reportsData = snapshot.docs.map(doc => ({\n        id: doc.id,\n        ...doc.data()\n    }));\n    setReports(reportsData);\n    setLoading(false);\n}, (error) => {\n    console.error(\"Error fetching reports:\", error);\n    setLoading(false);\n});"
+  },
+  "evently": {
+    "path": "test/booking.test.js",
+    "start": 154,
+    "end": 179,
+    "code": "await t.test(\n  \"only owner cancels once and inventory is restored\",\n  async () => {\n    await request(\n      \"POST\",\n      \"/bookings/\" + booking.id + \"/cancel\",\n      {},\n      other,\n      403,\n    );\n    await request(\"POST\", \"/bookings/\" + booking.id + \"/cancel\", {}, user);\n    await request(\n      \"POST\",\n      \"/bookings/\" + booking.id + \"/cancel\",\n      {},\n      user,\n      409,\n    );\n    assert.equal(\n      (await request(\"GET\", \"/events\", null, user)).find(\n        (e) => e.id === sport.id,\n      ).seats,\n      3,\n    );\n  },\n);"
+  },
+  "aura": {
+    "path": "src/components/VoiceRecorder.jsx",
+    "start": 8,
+    "end": 19,
+    "code": "const mergeFloat32Chunks = (chunks) => {\n  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);\n  if (totalLength === 0) return new Float32Array(0);\n\n  const merged = new Float32Array(totalLength);\n  let offset = 0;\n  for (const chunk of chunks) {\n    merged.set(chunk, offset);\n    offset += chunk.length;\n  }\n  return merged;\n};"
+  }
+}

@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, MapPin } from 'lucide-react';
 import { Github, Linkedin } from '@/components/ui/BrandIcons';
-import {
-  PORTFOLIO,
-  TOTAL_CERTIFICATES,
-  TOTAL_HACKATHONS,
-  TOTAL_SKILLS,
-} from '@/data/portfolio';
+import { PORTFOLIO, TOTAL_CERTIFICATES, TOTAL_HACKATHONS, TOTAL_SKILLS } from '@/data/portfolio';
 
 interface TermLine {
   kind: 'cmd' | 'ok' | 'text' | 'muted' | 'warn';
@@ -20,7 +15,8 @@ interface ContactProps {
 export function Contact({ onOpenProject }: ContactProps) {
   const { profile, projects, toolkit } = PORTFOLIO;
   const [clock, setClock] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copied = copyStatus === 'copied';
   const [input, setInput] = useState('');
   const [cmdHistory, setCmdHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
@@ -54,14 +50,17 @@ export function Contact({ onOpenProject }: ContactProps) {
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(profile.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
+      setCopyStatus('copied');
+      return true;
     } catch {
-      // silent fallback
+      setCopyStatus('failed');
+      return false;
+    } finally {
+      setTimeout(() => setCopyStatus('idle'), 3000);
     }
   };
 
-  const runCommand = (raw: string) => {
+  const runCommand = async (raw: string) => {
     const cmd = raw.trim();
     if (!cmd) return;
     setCmdHistory((prev) => [...prev, cmd]);
@@ -89,18 +88,18 @@ export function Contact({ onOpenProject }: ContactProps) {
         { kind: 'text', text: 'skills   — toolkit summary' },
         { kind: 'text', text: 'email    — show & copy email address' },
         { kind: 'text', text: 'socials  — GitHub & LinkedIn links' },
-        { kind: 'text', text: 'clear    — clear terminal output' }
+        { kind: 'text', text: 'clear    — clear terminal output' },
       );
     } else if (key === 'whoami' || key === 'about') {
       reply.push(
         { kind: 'text', text: `${profile.name} · ${profile.role}` },
         { kind: 'muted', text: profile.education.degree },
-        { kind: 'muted', text: `${profile.education.school} · ${profile.education.detail}` }
+        { kind: 'muted', text: `${profile.education.school} · ${profile.education.detail}` },
       );
     } else if (key === 'status') {
       reply.push(
         { kind: 'ok', text: `● Available — ${profile.availabilityLong}.` },
-        { kind: 'muted', text: `${profile.location} · ${profile.replyTime}.` }
+        { kind: 'muted', text: `${profile.location} · ${profile.replyTime}.` },
       );
     } else if (key === 'projects' || key === 'ls') {
       projects.forEach((p, i) => {
@@ -115,12 +114,16 @@ export function Contact({ onOpenProject }: ContactProps) {
         });
       });
     } else if (key === 'email' || key === 'mail') {
-      void copyEmail();
-      reply.push({ kind: 'ok', text: `✓ ${profile.email} (copied to clipboard)` });
+      const success = await copyEmail();
+      reply.push(
+        success
+          ? { kind: 'ok', text: 'Copied ' + profile.email }
+          : { kind: 'warn', text: 'Copy manually: ' + profile.email },
+      );
     } else if (key === 'socials' || key === 'links') {
       reply.push(
         { kind: 'text', text: `GitHub   → ${profile.links.github}` },
-        { kind: 'text', text: `LinkedIn → ${profile.links.linkedin}` }
+        { kind: 'text', text: `LinkedIn → ${profile.links.linkedin}` },
       );
     } else {
       reply.push({ kind: 'warn', text: `command not found: ${cmd} (try 'help')` });
@@ -140,7 +143,7 @@ export function Contact({ onOpenProject }: ContactProps) {
           <div>
             <div className="eyebrow">Contact</div>
             <h2 id="contact-heading" className="mt-2 mb-3 text-[clamp(2.2rem,3.8vw,3.3rem)]">
-              Let’s build something <em className="accent-serif">together</em>
+              Have something in mind? <em className="accent-serif">Let’s talk</em>
               <span className="text-[var(--orange)]">.</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2.5 text-[0.95rem] text-[var(--soft)]">
@@ -162,7 +165,7 @@ export function Contact({ onOpenProject }: ContactProps) {
           )}
         </div>
 
-        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.28fr)_minmax(320px,1fr)]">
+        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.28fr)]">
           {/* Interactive Shell */}
           <div
             role="region"
@@ -194,12 +197,12 @@ export function Contact({ onOpenProject }: ContactProps) {
                     l.kind === 'cmd'
                       ? 'mt-2 text-[#fff9ee] first:mt-0'
                       : l.kind === 'ok'
-                      ? 'font-semibold text-[#56d6b1]'
-                      : l.kind === 'warn'
-                      ? 'font-semibold text-[#ff8a80]'
-                      : l.kind === 'muted'
-                      ? 'text-[#98a2b8]'
-                      : 'text-[#e6eaf2]'
+                        ? 'font-semibold text-[#56d6b1]'
+                        : l.kind === 'warn'
+                          ? 'font-semibold text-[#ff8a80]'
+                          : l.kind === 'muted'
+                            ? 'text-[#98a2b8]'
+                            : 'text-[#e6eaf2]'
                   }
                 >
                   {l.kind === 'cmd' ? (
@@ -253,6 +256,24 @@ export function Contact({ onOpenProject }: ContactProps) {
                 aria-label="Terminal command"
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.key === 'Tab' && !e.shiftKey && input.trim()) {
+                    const matches = [
+                      'whoami',
+                      'help',
+                      'projects',
+                      'email',
+                      'socials',
+                      'skills',
+                      'status',
+                      'clear',
+                      'hire',
+                    ].filter((c) => c.startsWith(input.trim().toLowerCase()));
+                    if (matches.length === 1 && matches[0] !== input) {
+                      e.preventDefault();
+                      setInput(matches[0]);
+                      return;
+                    }
+                  }
                   if (e.key === 'ArrowUp' && cmdHistory.length) {
                     e.preventDefault();
                     const next = Math.max(0, histIdx - 1);
@@ -265,7 +286,7 @@ export function Contact({ onOpenProject }: ContactProps) {
                     setInput(cmdHistory[next] || '');
                   }
                 }}
-                placeholder="type 'help' or pick a chip above..."
+                placeholder="Type help or press Tab to complete…"
                 className="min-w-0 flex-1 bg-transparent font-mono text-[0.86rem] text-[#fff9ee] outline-none placeholder:text-[#6d7892]"
               />
               <button
@@ -278,18 +299,18 @@ export function Contact({ onOpenProject }: ContactProps) {
           </div>
 
           {/* Right stacked Bento cards */}
-          <div className="flex flex-col gap-5">
+          <div className="order-first flex flex-col gap-5">
             <div className="relative overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-6 shadow-[0_5px_18px_rgba(47,27,9,0.03)]">
               <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-[var(--orange)]" />
               <div className="eyebrow mb-3">Quick contact</div>
 
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-3">
                 <div className="min-w-0">
                   <span className="block font-mono text-[0.68rem] font-semibold uppercase tracking-widest text-[var(--soft)]">
                     Email
                   </span>
                   <a
-                    href={`mailto:${profile.email}`}
+                    href={`mailto:${profile.email}?subject=Full-stack%20or%20AI%20opportunity`}
                     className="block break-all font-semibold text-[var(--ink)] hover:text-[var(--rust)]"
                   >
                     {profile.email}
@@ -297,6 +318,7 @@ export function Contact({ onOpenProject }: ContactProps) {
                 </div>
                 <button
                   type="button"
+                  aria-live="polite"
                   onClick={copyEmail}
                   className={`inline-flex flex-none items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.82rem] font-semibold transition ${
                     copied
@@ -305,7 +327,7 @@ export function Contact({ onOpenProject }: ContactProps) {
                   }`}
                 >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copied ? 'Copied!' : 'Copy'}
+                  {copied ? 'Copied!' : copyStatus === 'failed' ? 'Copy manually' : 'Copy email'}
                 </button>
               </div>
 
@@ -325,6 +347,15 @@ export function Contact({ onOpenProject }: ContactProps) {
               </p>
 
               <div className="flex flex-wrap gap-2.5">
+                <a
+                  className="btn-ui solid !h-[42px] !px-4 !text-[0.88rem]"
+                  href={`mailto:${profile.email}?subject=Full-stack%20or%20AI%20opportunity`}
+                >
+                  Send email
+                </a>
+                <a href="/hardik-saraf.vcf" download className="lab-chip border border-[var(--line)]">
+                  Save contact
+                </a>
                 <a
                   href={profile.links.resume}
                   download={profile.links.resumeFilename}

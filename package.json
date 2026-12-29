@@ -8,6 +8,7 @@
     "dev:server": "npm run dev -w server",
     "build": "tsc -b && vite build",
     "lint": "oxlint src",
+    "check:links": "node scripts/check-links.mjs",
     "preview": "vite preview",
     "start": "npm start -w server"
   },

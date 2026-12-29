@@ -74,7 +74,7 @@ export function MarkdownLite({ content }: { content: string }) {
       const headers = parseRow(tableLines[0]);
       const bodyRows = tableLines
         .slice(2)
-        .filter((r) => !/^[\|\s\-:]+$/.test(r))
+        .filter((r) => !/^[|\s:-]+$/.test(r))
         .map(parseRow);
 
       blocks.push(

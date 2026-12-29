@@ -18,13 +18,17 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO } from '@/data/portfolio';
 import { streamAgentChat, type AgentAction, type AgentMessage } from '@/features/agent/lib/agentStream';
+import { views } from './views';
+import { RecruiterTools } from './RecruiterTools';
 import { MarkdownLite } from './MarkdownLite';
 
 interface SpeechRecLike {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onresult:
+    | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void)
+    | null;
   onstart: (() => void) | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
@@ -33,12 +37,43 @@ interface SpeechRecLike {
 }
 
 const TOOLS = [
-  { group: 'Practice', label: 'Interview mode', desc: 'Talk as if interviewing Hardik directly', interview: true, prompt: 'Switch to interview mode and invite my first interview question.' },
-  { group: 'Analysis', label: 'Compare projects', desc: 'Side-by-side table of all 5 projects', prompt: 'Compare all of Hardik’s projects in a table.' },
-  { group: 'Analysis', label: 'Explain architecture', desc: 'SatQuery AI & PropertyPulse breakdown', prompt: 'Explain the architecture of SatQuery AI and PropertyPulse.' },
-  { group: 'Analysis', label: 'Growth roadmap', desc: 'Fact vs. logical next steps', prompt: 'Suggest a realistic growth roadmap based on Hardik’s skills.' },
-  { group: 'Explain', label: 'Recruiter summary', desc: 'Quick pitch for hiring managers', prompt: 'Give a recruiter summary: why hire Hardik?' },
-  { group: 'Search', label: 'Search skills', desc: 'e.g. "PyTorch", "SQL", "Docker"', prefill: 'Does Hardik have experience with ' },
+  {
+    group: 'Practice',
+    label: 'Interview mode',
+    desc: 'Talk as if interviewing Hardik directly',
+    interview: true,
+    prompt: 'Switch to interview mode and invite my first interview question.',
+  },
+  {
+    group: 'Analysis',
+    label: 'Compare projects',
+    desc: 'Side-by-side table of all 5 projects',
+    prompt: 'Compare all of Hardik’s projects in a table.',
+  },
+  {
+    group: 'Analysis',
+    label: 'Explain architecture',
+    desc: 'SatQuery AI & PropertyPulse breakdown',
+    prompt: 'Explain the architecture of SatQuery AI and PropertyPulse.',
+  },
+  {
+    group: 'Analysis',
+    label: 'Growth roadmap',
+    desc: 'Fact vs. logical next steps',
+    prompt: 'Suggest a realistic growth roadmap based on Hardik’s skills.',
+  },
+  {
+    group: 'Explain',
+    label: 'Recruiter summary',
+    desc: 'Quick pitch for hiring managers',
+    prompt: 'Give a recruiter summary: why hire Hardik?',
+  },
+  {
+    group: 'Search',
+    label: 'Search skills',
+    desc: 'e.g. "PyTorch", "SQL", "Docker"',
+    prefill: 'Does Hardik have experience with ',
+  },
 ];
 
 const INITIAL_PROMPTS = [
@@ -56,7 +91,7 @@ const welcomeMessage = (): AgentMessage => ({
   status: 'complete',
   sources: ['READY'],
   content:
-    "Hey! I’m **Hardik’s AI Agent**, backed by an Express RAG API (with live Gemini/OpenAI support when deployed on Vercel). Ask me about his projects, skills, Infosys internship, or SIH 2025—or open the **Tools** wand menu above!",
+    'Hi! I can walk you through Hardik’s projects, internship and skills. Try Job match to compare a role with his résumé.',
   actions: [
     { type: 'section', target: '#playground', label: 'Try Playground', primary: true },
     { type: 'resume', label: 'Download Resume' },
@@ -64,13 +99,24 @@ const welcomeMessage = (): AgentMessage => ({
 });
 
 interface AgentPanelProps {
+  projectName: string;
   open: boolean;
   onClose: () => void;
   onOpenProject: (id: string) => void;
   onTryDemo: (id: string) => void;
 }
 
-export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPanelProps) {
+export function AgentPanel({ projectName, open, onClose, onOpenProject, onTryDemo }: AgentPanelProps) {
+  const activeSection = document.querySelector('nav a[aria-current]')?.getAttribute('href');
+  const starters: Record<string, string[]> = {
+    '#projects': ['Compare projects', 'Explain SatQuery AI'],
+    '#playground': ['Which demos can I try?', 'Compare projects'],
+    '#journey': ['Infosys internship', 'Education'],
+    '#toolkit': ['Tech stack', 'PropertyPulse stack'],
+    '#achievements': ['SIH 2025', 'Tarang'],
+    '#contact': ['Contact & Resume', 'Email Hardik'],
+  };
+  const [view, setView] = useState<(typeof views)[number]>('Chat');
   const [messages, setMessages] = useState<AgentMessage[]>([welcomeMessage()]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,31 +127,27 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({});
   const [listening, setListening] = useState(false);
-  const [micSupported, setMicSupported] = useState(false);
+  const micSupported = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
 
+  const messageId = useRef(0);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recRef = useRef<SpeechRecLike | null>(null);
 
   useEffect(() => {
-    const w = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecLike;
-      webkitSpeechRecognition?: new () => SpeechRecLike;
-    };
-    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (SR) setMicSupported(true);
-  }, []);
-
-  useEffect(() => {
     if (open) {
       requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     } else {
       abortRef.current?.abort();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      setSpeakingId(null);
-      setToolsOpen(false);
-      setExpanded(false);
+      const frame = requestAnimationFrame(() => {
+        setView('Chat');
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        setSpeakingId(null);
+        setToolsOpen(false);
+        setExpanded(false);
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [open]);
 
@@ -131,7 +173,12 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
   };
 
   const sendMessage = async (raw: string, nextInterview = interviewMode) => {
-    const text = raw.trim();
+    setView('Chat');
+    const question = raw.trim();
+    const text =
+      question && projectName && !question.includes(projectName)
+        ? projectName + ': ' + question
+        : question;
     if (!text) return;
     stopGenerating();
     setToolsOpen(false);
@@ -139,12 +186,12 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
     setSpeakingId(null);
 
     const userMsg: AgentMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${++messageId.current}`,
       role: 'user',
       content: text,
       status: 'complete',
     };
-    const assistantId = `a-${Date.now() + 1}`;
+    const assistantId = `a-${++messageId.current}`;
     const placeholder: AgentMessage = {
       id: assistantId,
       role: 'assistant',
@@ -176,29 +223,31 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId
-                ? { ...m, status: 'streaming', sources: meta.sources, provider: meta.provider, actions: meta.actions }
-                : m
-            )
+                ? {
+                    ...m,
+                    status: 'streaming',
+                    sources: meta.sources,
+                    provider: meta.provider,
+                    actions: meta.actions,
+                  }
+                : m,
+            ),
           );
         },
         onDelta: (delta) => {
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, status: 'streaming', content: m.content + delta }
-                : m
-            )
+              m.id === assistantId ? { ...m, status: 'streaming', content: m.content + delta } : m,
+            ),
           );
         },
         onDone: (provider) => {
           setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId ? { ...m, status: 'complete', provider } : m
-            )
+            prev.map((m) => (m.id === assistantId ? { ...m, status: 'complete', provider } : m)),
           );
           setBusy(false);
         },
-      }
+      },
     );
   };
 
@@ -220,7 +269,7 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
       setMessages((prev) => [
         ...prev,
         {
-          id: `sys-${Date.now()}`,
+          id: `sys-${++messageId.current}`,
           role: 'assistant',
           status: 'complete',
           sources: ['CONTACT'],
@@ -323,7 +372,10 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
                 : 'top-[84px] right-[max(12px,calc(50%-580px))] h-[min(590px,calc(100dvh-100px))] w-[min(420px,calc(100vw-24px))]'
             }`}
           >
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-[3px] bg-[var(--orange)]" />
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 z-10 h-[3px] bg-[var(--orange)]"
+            />
 
             {/* Header */}
             <header className="relative z-20 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--card)] px-4 pt-4 pb-3">
@@ -403,6 +455,8 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
                   onClick={() => {
                     stopGenerating();
                     setInterviewMode(false);
+                    setView('Chat');
+                    setInput('');
                     setMessages([welcomeMessage()]);
                   }}
                   aria-label="Reset conversation"
@@ -423,239 +477,285 @@ export function AgentPanel({ open, onClose, onOpenProject, onTryDemo }: AgentPan
               </div>
             </header>
 
-            {/* Messages */}
             <div
-              ref={logRef}
-              role="log"
-              aria-live="polite"
-              className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-[var(--paper)] p-4"
+              role="group"
+              aria-label="Assistant mode"
+              className="flex shrink-0 flex-wrap gap-1 border-b border-[var(--line)] px-2 py-1"
             >
-              {messages.map((m, idx) => {
-                const isUser = m.role === 'user';
-                return (
-                  <div
-                    key={m.id}
-                    className={`group flex flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[0.88rem] leading-[1.54] ${
-                        isUser
-                          ? 'rounded-br-sm bg-[var(--ink)] text-[var(--paper)]'
-                          : 'rounded-bl-sm border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'
-                      }`}
-                    >
-                      {!isUser && (m.sources?.length || m.interviewMode) && (
-                        <div className="mb-1.5 flex flex-wrap gap-1.5">
-                          {(m.sources || []).map((s) => (
-                            <span
-                              key={s}
-                              className="rounded bg-[#fff0e3] px-1.5 py-0.5 font-mono text-[0.64rem] font-bold tracking-wider text-[var(--rust)] dark:bg-[#3c2b27] dark:text-[#ff9a55]"
-                            >
-                              {s}
-                            </span>
-                          ))}
-                          {m.interviewMode && (
-                            <span className="rounded bg-[#e5f7f3] px-1.5 py-0.5 font-mono text-[0.64rem] font-bold tracking-wider text-[#0b7665] dark:bg-[#1c3234] dark:text-[#56d6b1]">
-                              INTERVIEW
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {m.status === 'thinking' ? (
-                        <span className="inline-flex items-center gap-2 font-mono text-[0.78rem] text-[var(--soft)]">
-                          <span className="h-2 w-2 animate-ping rounded-full bg-[var(--orange)]" />
-                          Searching portfolio…
-                        </span>
-                      ) : isUser ? (
-                        m.content
-                      ) : (
-                        <>
-                          <MarkdownLite content={m.content} />
-                          {m.status === 'streaming' && <span className="stream-cursor" />}
-                        </>
-                      )}
-
-                      {!isUser && m.status === 'complete' && m.actions && m.actions.length > 0 && (
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          {m.actions.map((act, ai) =>
-                            act.href ? (
-                              <a
-                                key={ai}
-                                href={act.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[0.76rem] font-semibold transition ${
-                                  act.primary
-                                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] hover:border-[var(--orange)] hover:bg-[var(--orange)] hover:text-[#101526]'
-                                    : 'border-[var(--line)] bg-[var(--sand)] text-[var(--ink)] hover:border-[var(--orange)]'
-                                }`}
-                              >
-                                {act.label}
-                              </a>
-                            ) : (
-                              <button
-                                key={ai}
-                                type="button"
-                                onClick={() => void handleAction(act)}
-                                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[0.76rem] font-semibold transition ${
-                                  act.primary
-                                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] hover:border-[var(--orange)] hover:bg-[var(--orange)] hover:text-[#101526]'
-                                    : 'border-[var(--line)] bg-[var(--sand)] text-[var(--ink)] hover:border-[var(--orange)]'
-                                }`}
-                              >
-                                {act.label}
-                              </button>
-                            )
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {!isUser && m.status === 'complete' && (
-                      <div className="flex items-center gap-0.5 pl-1 opacity-70 transition group-hover:opacity-100 sm:opacity-45">
-                        <button
-                          type="button"
-                          aria-label="Copy response"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(m.content);
-                              setCopiedId(m.id);
-                              setTimeout(() => setCopiedId(null), 1400);
-                            } catch {
-                              // ignore
-                            }
-                          }}
-                          className="grid h-6 w-6 place-items-center rounded-md text-[var(--soft)] hover:bg-[var(--sand)] hover:text-[var(--ink)]"
-                        >
-                          {copiedId === m.id ? (
-                            <Check className="h-3.5 w-3.5 text-[#219e66]" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Read aloud"
-                          onClick={() => speakMsg(m)}
-                          className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
-                            speakingId === m.id ? 'text-[var(--rust)]' : 'text-[var(--soft)]'
-                          }`}
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Helpful"
-                          onClick={() => setFeedback((f) => ({ ...f, [m.id]: 'up' }))}
-                          className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
-                            feedback[m.id] === 'up' ? 'text-[#219e66]' : 'text-[var(--soft)]'
-                          }`}
-                        >
-                          <ThumbsUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Not helpful"
-                          onClick={() => setFeedback((f) => ({ ...f, [m.id]: 'down' }))}
-                          className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
-                            feedback[m.id] === 'down' ? 'text-[var(--rust)]' : 'text-[var(--soft)]'
-                          }`}
-                        >
-                          <ThumbsDown className="h-3 w-3" />
-                        </button>
-                        {m.id !== 'welcome' && (
-                          <button
-                            type="button"
-                            aria-label="Regenerate response"
-                            onClick={() => regenerate(idx)}
-                            className="grid h-6 w-6 place-items-center rounded-md text-[var(--soft)] hover:bg-[var(--sand)] hover:text-[var(--ink)]"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Suggested prompts */}
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5">
-              {INITIAL_PROMPTS.map((prompt) => (
+              {views.map((v) => (
                 <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => void sendMessage(prompt)}
-                  className="flex-none rounded-full border border-[var(--line)] bg-[var(--sand)] px-3 py-1 text-[0.76rem] font-semibold text-[var(--soft)] whitespace-nowrap hover:border-[var(--orange)] hover:bg-[var(--card)] hover:text-[var(--ink)]"
+                  className="lab-chip !px-2 !text-xs"
+                  key={v}
+                  aria-pressed={v === view}
+                  onClick={() => setView(v)}
                 >
-                  {prompt}
+                  {v}
                 </button>
               ))}
-              {interviewMode && (
-                <button
-                  type="button"
-                  onClick={() => setInterviewMode(false)}
-                  className="flex-none rounded-full border border-[#0b7665] bg-[#e5f7f3] px-3 py-1 text-[0.76rem] font-semibold text-[#0b7665] whitespace-nowrap dark:bg-[#1c3234] dark:text-[#56d6b1]"
-                >
-                  Exit Interview Mode
-                </button>
-              )}
             </div>
-
-            {/* Composer */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (busy) {
-                  stopGenerating();
-                  return;
-                }
-                const val = input;
-                setInput('');
-                void sendMessage(val);
-              }}
-              className="flex items-center gap-2 bg-[var(--card)] px-3 pb-3 pt-1"
-            >
-              {micSupported && (
-                <button
-                  type="button"
-                  onClick={toggleVoice}
-                  aria-label="Speak your question"
-                  className={`grid h-9 w-9 flex-none place-items-center rounded-full border transition ${
-                    listening
-                      ? 'border-[var(--orange)] bg-[var(--orange)]/20 text-[var(--orange)]'
-                      : 'border-[var(--line)] bg-[var(--sand)] text-[var(--soft)] hover:border-[var(--orange)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Mic className="h-4 w-4" />
-                </button>
-              )}
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={
-                  interviewMode
-                    ? 'Ask Hardik an interview question…'
-                    : 'Ask about projects, skills, SIH 2025…'
-                }
-                className="min-w-0 flex-1 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[0.88rem] text-[var(--ink)] outline-none placeholder:text-[var(--soft)] focus:border-[var(--orange)]"
+            {view !== 'Chat' ? (
+              <RecruiterTools
+                view={view}
+                projectName={projectName}
+                open={(id) => {
+                  onClose();
+                  onOpenProject(id);
+                }}
               />
-              <button
-                type="submit"
-                aria-label={busy ? 'Stop generating' : 'Send message'}
-                className={`grid h-9 w-9 flex-none place-items-center rounded-full transition ${
-                  busy
-                    ? 'bg-[var(--orange)] text-[#101526]'
-                    : 'bg-[var(--ink)] text-[var(--paper)] hover:bg-[var(--orange)] hover:text-[#101526]'
-                }`}
-              >
-                {busy ? <Square className="h-3.5 w-3.5 fill-current" /> : <ArrowUp className="h-4 w-4" />}
-              </button>
-            </form>
+            ) : (
+              <>
+                {/* Messages */}
+                <div
+                  ref={logRef}
+                  role="log"
+                  aria-live="polite"
+                  className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-[var(--paper)] p-4"
+                >
+                  {messages.map((m, idx) => {
+                    const isUser = m.role === 'user';
+                    return (
+                      <div
+                        key={m.id}
+                        className={`group flex flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}
+                      >
+                        <div
+                          className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[0.88rem] leading-[1.54] ${
+                            isUser
+                              ? 'rounded-br-sm bg-[var(--ink)] text-[var(--paper)]'
+                              : 'rounded-bl-sm border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'
+                          }`}
+                        >
+                          {!isUser && (m.sources?.length || m.interviewMode) && (
+                            <div className="mb-1.5 flex flex-wrap gap-1.5">
+                              {(m.sources || []).map((s) => (
+                                <span
+                                  key={s}
+                                  className="rounded bg-[#fff0e3] px-1.5 py-0.5 font-mono text-[0.64rem] font-bold tracking-wider text-[var(--rust)] dark:bg-[#3c2b27] dark:text-[#ff9a55]"
+                                >
+                                  {s}
+                                </span>
+                              ))}
+                              {m.interviewMode && (
+                                <span className="rounded bg-[#e5f7f3] px-1.5 py-0.5 font-mono text-[0.64rem] font-bold tracking-wider text-[#0b7665] dark:bg-[#1c3234] dark:text-[#56d6b1]">
+                                  INTERVIEW
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {m.status === 'thinking' ? (
+                            <span className="inline-flex items-center gap-2 font-mono text-[0.78rem] text-[var(--soft)]">
+                              <span className="h-2 w-2 animate-ping rounded-full bg-[var(--orange)]" />
+                              Searching portfolio…
+                            </span>
+                          ) : isUser ? (
+                            m.content
+                          ) : (
+                            <>
+                              <MarkdownLite content={m.content} />
+                              {m.status === 'streaming' && <span className="stream-cursor" />}
+                            </>
+                          )}
+
+                          {!isUser && m.status === 'complete' && m.actions && m.actions.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {m.actions.map((act, ai) =>
+                                act.href ? (
+                                  <a
+                                    key={ai}
+                                    href={act.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[0.76rem] font-semibold transition ${
+                                      act.primary
+                                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] hover:border-[var(--orange)] hover:bg-[var(--orange)] hover:text-[#101526]'
+                                        : 'border-[var(--line)] bg-[var(--sand)] text-[var(--ink)] hover:border-[var(--orange)]'
+                                    }`}
+                                  >
+                                    {act.label}
+                                  </a>
+                                ) : (
+                                  <button
+                                    key={ai}
+                                    type="button"
+                                    onClick={() => void handleAction(act)}
+                                    className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[0.76rem] font-semibold transition ${
+                                      act.primary
+                                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] hover:border-[var(--orange)] hover:bg-[var(--orange)] hover:text-[#101526]'
+                                        : 'border-[var(--line)] bg-[var(--sand)] text-[var(--ink)] hover:border-[var(--orange)]'
+                                    }`}
+                                  >
+                                    {act.label}
+                                  </button>
+                                ),
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {!isUser && m.status === 'complete' && (
+                          <div className="flex items-center gap-0.5 pl-1 opacity-70 transition group-hover:opacity-100 sm:opacity-45">
+                            <button
+                              type="button"
+                              aria-label="Copy response"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(m.content);
+                                  setCopiedId(m.id);
+                                  setTimeout(() => setCopiedId(null), 1400);
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                              className="grid h-6 w-6 place-items-center rounded-md text-[var(--soft)] hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+                            >
+                              {copiedId === m.id ? (
+                                <Check className="h-3.5 w-3.5 text-[#219e66]" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Read aloud"
+                              onClick={() => speakMsg(m)}
+                              className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
+                                speakingId === m.id ? 'text-[var(--rust)]' : 'text-[var(--soft)]'
+                              }`}
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Helpful"
+                              onClick={() => setFeedback((f) => ({ ...f, [m.id]: 'up' }))}
+                              className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
+                                feedback[m.id] === 'up' ? 'text-[#219e66]' : 'text-[var(--soft)]'
+                              }`}
+                            >
+                              <ThumbsUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Not helpful"
+                              onClick={() => setFeedback((f) => ({ ...f, [m.id]: 'down' }))}
+                              className={`grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--sand)] ${
+                                feedback[m.id] === 'down' ? 'text-[var(--rust)]' : 'text-[var(--soft)]'
+                              }`}
+                            >
+                              <ThumbsDown className="h-3 w-3" />
+                            </button>
+                            {m.id !== 'welcome' && (
+                              <button
+                                type="button"
+                                aria-label="Regenerate response"
+                                onClick={() => regenerate(idx)}
+                                className="grid h-6 w-6 place-items-center rounded-md text-[var(--soft)] hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Suggested prompts */}
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-[var(--line)] bg-[var(--card)] px-3.5 py-2.5">
+                  {projectName && (
+                    <strong className="self-center whitespace-nowrap text-xs text-[var(--rust)]">
+                      {projectName}
+                    </strong>
+                  )}
+                  {(projectName
+                    ? [
+                        'What did Hardik build?',
+                        'Why this stack?',
+                        'What was challenging?',
+                        'How could it scale?',
+                      ]
+                    : (starters[activeSection ?? ''] ?? INITIAL_PROMPTS)
+                  ).map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => void sendMessage(prompt)}
+                      className="flex-none rounded-full border border-[var(--line)] bg-[var(--sand)] px-3 py-1 text-[0.76rem] font-semibold text-[var(--soft)] whitespace-nowrap hover:border-[var(--orange)] hover:bg-[var(--card)] hover:text-[var(--ink)]"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                  {interviewMode && (
+                    <button
+                      type="button"
+                      onClick={() => setInterviewMode(false)}
+                      className="flex-none rounded-full border border-[#0b7665] bg-[#e5f7f3] px-3 py-1 text-[0.76rem] font-semibold text-[#0b7665] whitespace-nowrap dark:bg-[#1c3234] dark:text-[#56d6b1]"
+                    >
+                      Exit Interview Mode
+                    </button>
+                  )}
+                </div>
+
+                {/* Composer */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (busy) {
+                      stopGenerating();
+                      return;
+                    }
+                    const val = input;
+                    setInput('');
+                    void sendMessage(val);
+                  }}
+                  className="flex items-center gap-2 bg-[var(--card)] px-3 pb-3 pt-1"
+                >
+                  {micSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleVoice}
+                      aria-label="Speak your question"
+                      className={`grid h-9 w-9 flex-none place-items-center rounded-full border transition ${
+                        listening
+                          ? 'border-[var(--orange)] bg-[var(--orange)]/20 text-[var(--orange)]'
+                          : 'border-[var(--line)] bg-[var(--sand)] text-[var(--soft)] hover:border-[var(--orange)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Mic className="h-4 w-4" />
+                    </button>
+                  )}
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={
+                      interviewMode
+                        ? 'Ask Hardik an interview question…'
+                        : 'Ask about projects, skills, SIH 2025…'
+                    }
+                    className="min-w-0 flex-1 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[0.88rem] text-[var(--ink)] outline-none placeholder:text-[var(--soft)] focus:border-[var(--orange)]"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={busy ? 'Stop generating' : 'Send message'}
+                    className={`grid h-9 w-9 flex-none place-items-center rounded-full transition ${
+                      busy
+                        ? 'bg-[var(--orange)] text-[#101526]'
+                        : 'bg-[var(--ink)] text-[var(--paper)] hover:bg-[var(--orange)] hover:text-[#101526]'
+                    }`}
+                  >
+                    {busy ? (
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                    ) : (
+                      <ArrowUp className="h-4 w-4" />
+                    )}
+                  </button>
+                </form>
+              </>
+            )}
           </motion.section>
         </>
       )}

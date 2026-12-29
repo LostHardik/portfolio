@@ -99,6 +99,7 @@ function page(name){
  if(name==='week')chart();
 }
 function pick(i){
+ document.dispatchEvent(new Event('aura-reset'));
  mood=i;turn=0;all('.options button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
  page('talk');$('.choices button').focus({preventScroll:true});
 }
@@ -117,7 +118,7 @@ function chat(){
  if(mood===null){$('.bubble').textContent='Hi, I’m Aura. Pick a mood to try a short conversation.';option('Choose a mood',()=>page('home'));return}
  $('.reply').textContent=turn?choices[mood][answer]:'I feel '+moods[mood].toLowerCase()+'.';
  $('.bubble').textContent=turn?feedback[mood][answer]:starts[mood];
- if(!turn)choices[mood].forEach((label,i)=>option(label,()=>{answer=i;turn=1;chat()}));
+ if(!turn)choices[mood].forEach((label,i)=>option(label,()=>{answer=i;turn=1;document.dispatchEvent(new Event('aura-complete'));chat()}));
  else{option('See my week',()=>page('week'));option('Try another reply',()=>{turn=0;chat()})}
 }
 function chart(){
@@ -132,6 +133,6 @@ function chart(){
  $('.days button:last-child').click();
 }
 all('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
-$('#reset').onclick=()=>{mood=null;turn=answer=0;all('.options button').forEach(b=>b.setAttribute('aria-pressed',false));$('.reply').textContent='';chat();chart();page('home')};
+$('#reset').onclick=()=>{document.dispatchEvent(new Event('aura-reset'));mood=null;turn=answer=0;all('.options button').forEach(b=>b.setAttribute('aria-pressed',false));$('.reply').textContent='';chat();chart();page('home')};
 page('home');
 </script></body></html>

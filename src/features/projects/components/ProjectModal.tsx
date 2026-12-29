@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Code2, Layers, Lightbulb, Server, Target, TrendingUp, X, type LucideIcon } from 'lucide-react';
+import { Architecture } from '../Architecture';
+import { Code2, Layers, Lightbulb, Server, Target, TrendingUp, X, type LucideIcon } from 'lucide-react';
 import { CARDS } from '../cards';
 import { CASE_STUDIES } from '../caseStudies';
 import { type ProjectItem } from '@/data/portfolio';
@@ -79,23 +80,21 @@ export function ProjectModal({ project, onClose, onTryDemo }: ProjectModalProps)
               <p className="mt-2 text-[var(--soft)]">{CARDS[project.id].headline}</p>
             </div>
 
+            <img src={'/' + project.id + '-screen.jpg'} alt={project.label + (project.id === 'aura' ? ' scripted preview' : ' interface')} width={1280} height={800} />
             <Section icon={Target} title="Problem">
               <p>{study!.problem}</p>
             </Section>
             <Section icon={Lightbulb} title="Solution">
               <p>{study!.solution}</p>
             </Section>
+            <Section icon={Code2} title="My contribution">
+              {CARDS[project.id].details}
+            </Section>
+            <Section icon={Lightbulb} title="Technical takeaway">
+              {CARDS[project.id].takeaway}
+            </Section>
             <Section icon={Layers} title="Architecture">
-              <ol className="flex flex-wrap items-center gap-2">
-                {study!.architecture.map((step, n) => (
-                  <li key={step} className="flex items-center gap-2">
-                    <span className="rounded-lg border border-[var(--line)] px-3 py-2 font-mono text-[0.8rem] font-semibold text-[var(--ink)]">
-                      {step}
-                    </span>
-                    {n < study!.architecture.length - 1 && <ChevronRight aria-hidden="true" className="h-4 w-4" />}
-                  </li>
-                ))}
-              </ol>
+              <Architecture key={project.id} id={project.id} />
             </Section>
             <Section icon={Code2} title="Tech stack">
               <div className="flex flex-wrap gap-2">

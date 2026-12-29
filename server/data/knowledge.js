@@ -8,7 +8,7 @@ export const KNOWLEDGE = {
     linkedin: 'https://linkedin.com/in/sarafhardik',
     resume: '/Hardik-Saraf-Resume.pdf',
     availability: 'Open to software development and AI/ML internships (replies within 24–48 hrs).',
-    education: "B.Tech in Computer Science and Engineering (minor in Cyber Security), MGM's Jawaharlal Nehru Engineering College, 2023–2027, CGPA 8.53 / 10.",
+    education: "B.Tech in Computer Science and Engineering (minor in Cyber Security), MGM's Jawaharlal Nehru Engineering College, June 2023 – June 2027, CGPA 8.53 / 10.",
     bio: 'Final-year CS student who turns questions into working software — from relational SQL pipelines to satellite imagery and conversational AI.',
   },
   documents: [
@@ -18,7 +18,7 @@ export const KNOWLEDGE = {
       title: 'About Hardik Saraf',
       tags: ['about', 'who', 'bio', 'profile', 'hardik', 'summary', 'intro', 'availability', 'hire', 'internship'],
       content:
-        "Hardik Saraf is a final-year B.Tech Computer Science and Engineering student at MGM's Jawaharlal Nehru Engineering College (2023–2027, minor in Cyber Security, CGPA 8.53/10) based in Chhatrapati Sambhajinagar, Maharashtra, India. He focuses on full-stack development, relational databases, and applied computer vision/AI. He is open to software development and AI/ML internships and typically replies within 24–48 hours. Email: sarafhardik48@gmail.com. GitHub: https://github.com/LostHardik. LinkedIn: https://linkedin.com/in/sarafhardik.",
+        "Hardik Saraf is a final-year B.Tech Computer Science and Engineering student at MGM's Jawaharlal Nehru Engineering College (June 2023 – June 2027, minor in Cyber Security, CGPA 8.53/10) based in Chhatrapati Sambhajinagar, Maharashtra, India. He focuses on full-stack development, relational databases, and applied computer vision/AI. He is open to software development and AI/ML internships and typically replies within 24–48 hours. Email: sarafhardik48@gmail.com. GitHub: https://github.com/LostHardik. LinkedIn: https://linkedin.com/in/sarafhardik.",
     },
     {
       id: 'proj_satquery',
@@ -54,7 +54,7 @@ export const KNOWLEDGE = {
       projectId: 'evently',
       tags: ['evently', 'event', 'ticket', 'booking', 'seat', 'concert', 'reservation', 'postgresql', 'prisma', 'express', 'node', 'react', 'typescript', 'tests'],
       content:
-        'Evently lets users browse events, book tickets, and manage reservations from a personal account, plus an admin dashboard for organizers. REST API stores bookings in PostgreSQL through Prisma, with automated tests covering booking and cancellation flows. Stack: React, TypeScript, PostgreSQL, Prisma, Express, Node.js. Live demo: https://evently-ticket-booking-system.vercel.app/.',
+        'Evently lets users browse events, book tickets, and manage reservations from a personal account, plus an admin dashboard for organizers. REST API stores bookings in PostgreSQL through Prisma, with automated tests covering booking and cancellation flows. Stack: React, TypeScript, PostgreSQL, Prisma, Express, Node.js. Live demo: https://evently-ticket-booking-system.vercel.app/. Repo: https://github.com/LostHardik/evently-ticket-booking-system.',
     },
     {
       id: 'proj_aura',
@@ -63,7 +63,7 @@ export const KNOWLEDGE = {
       projectId: 'aura',
       tags: ['aura', 'wellness', 'voice', 'speech', 'mood', 'mediapipe', 'computer vision', 'fastapi', 'python', 'postgresql', 'redis', 'react', 'typescript', 'docker'],
       content:
-        'Aura AI 2.0 is a wellness companion supporting text and voice conversations with speech recognition, spoken replies, and conversation memory across sessions via PostgreSQL and Redis. Also uses MediaPipe for facial cue analysis in the video interface. Stack: React, FastAPI, Python, TypeScript, MediaPipe, PostgreSQL, Redis, Docker. Repo: https://github.com/SM07675/AuraAI_v1.',
+        'Aura AI 2.0 is a wellness companion supporting text and voice conversations with interruption-safe WebSocket audio, improved Hindi voice support, conversation summaries, speech recognition, spoken replies, and conversation memory across sessions via PostgreSQL and Redis. Also uses MediaPipe for facial cue analysis in the video interface. Stack: React, FastAPI, Python, TypeScript, MediaPipe, PostgreSQL, Redis, Docker. Repo: https://github.com/SM07675/AuraAI_v1.',
     },
     {
       id: 'exp_infra',
@@ -79,7 +79,7 @@ export const KNOWLEDGE = {
       title: "B.Tech CSE — MGM's JNEC (2023 – 2027)",
       tags: ['education', 'college', 'degree', 'btech', 'cgpa', 'grade', 'minor', 'cyber', 'security', 'jnec', 'mgm', 'university'],
       content:
-        "B.Tech in Computer Science and Engineering at MGM's Jawaharlal Nehru Engineering College (2023–2027) with a minor in Cyber Security. Current CGPA is 8.53 out of 10.",
+        "B.Tech in Computer Science and Engineering at MGM's Jawaharlal Nehru Engineering College (June 2023 – June 2027) with a minor in Cyber Security. Current CGPA is 8.53 out of 10.",
     },
     {
       id: 'ach_sih',

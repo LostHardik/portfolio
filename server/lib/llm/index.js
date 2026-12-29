@@ -152,6 +152,13 @@ export function synthesizeLocal(query, chunks, interviewMode = false) {
     ].join('\n');
   }
 
+  const project = KNOWLEDGE.documents.find(d => d.projectId && q.includes(d.projectId));
+  if (project && !q.includes('compare')) return '**' + project.title + '**\n' + project.content;
+  const topic = /intern|infrascan|work experience/.test(q) ? 'exp_infra'
+    : /graduat|college|education|cgpa|degree/.test(q) ? 'exp_edu'
+    : /hackathon|\bsih\b/.test(q) ? 'ach_sih' : null;
+  const record = KNOWLEDGE.documents.find(d => d.id === topic);
+  if (record) return '**' + record.title + '**\n' + record.content;
   if (/\b(architecture)\b/.test(q)) {
     return [
       '**SatQuery AI architecture:**',
@@ -179,7 +186,7 @@ export function synthesizeLocal(query, chunks, interviewMode = false) {
     return `No public phone number is listed on Hardik’s portfolio. Email is the fastest way to reach him: **${p.email}** (usually replies within 24–48 hrs).`;
   }
 
-  if (/\b(contact|email|reach|linkedin|github|location|where)\b/.test(q)) {
+  if (/\b(contact|email|reach|linkedin|github|location|where (is hardik )?based)\b/.test(q)) {
     return [
       `**Contact Hardik Saraf**`,
       `- **Email:** ${p.email}`,
